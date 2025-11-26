@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cuidemos a Canela</title>
+
+  <!-- Fuente Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: "Montserrat", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #FFEBCC;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    main {
+      width: 100%;
+      max-width: 1100px;
+      padding: 12px;
+    }
+    h1 {
+      margin: 0;
+      text-align: center;
+      color: #5A3B2E;
+      font-size: 2.3rem;
+    }
+    h2 {
+      margin: 4px 0 0;
+      text-align: center;
+      color: #5A3B2E;
+      font-size: 1.1rem;
+      font-weight: 400;
+    }
+    p.sub {
+      margin: 2px 0 10px;
+      text-align: center;
+      color: #5A3B2E;
+      font-size: 0.95rem;
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      border-radius: 18px;
+      border: 4px solid #5A3B2E;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+      background: #87CEFA;
+    }
+    footer {
+      text-align: center;
+      margin-top: 6px;
+      color: #5A3B2E;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Cuidemos a Canela</h1>
+      <h2>Nivel Medio Mayor · Núcleo: Convivencia y ciudadanía</h2>
+      <p class="sub">Haz clic en las cosas que ayudan al bienestar de la gata Canela.</p>
+    </header>
+
+    <canvas id="gameCanvas" width="900" height="550">
+      Tu navegador no soporta canvas.
+    </canvas>
+
+    <footer>
+      Consejo: Busca comida adecuada, una casa cómoda y una persona que le dé cariño.
+    </footer>
+  </main>
+
+  <script>
+    /***********************
+     * URLs DE IMÁGENES
+     ***********************/
+    const URL_BACKGROUND =
+      "https://drive.google.com/uc?export=view&id=14vVPt-WF615KLJ6Ktw9LWKh6pGzl3rX9";
+    const URL_CAT =
+      "https://drive.google.com/uc?export=view&id=1t_qRwM8EECcAr_LSL9-slVT_T7d_S-sl";
+
+    // GIFs de animaciones finales (6 segundos)
+    const URL_ANIM_FOOD =
+      "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExaHdpNHAxeW1qNnkweXZ3Z3V5cHJqNGpsZW1iaDV0c2R6a3RzbmNuMCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/zLGga2ZuEeKBZjqFu9/giphy.gif";
+    const URL_ANIM_HOUSE =
+      "https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExcWc2aTNqdGxhdjE1YzdqaTBvbzhpd3h5N2w1M3dqYW5lcmQ5MGF3aiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/12cYyFxlbIgXeg/giphy.gif";
+    const URL_ANIM_AFFECTION =
+      "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExbHk5dHMwZzYxYnEyNTYxODk0MnZzZjR6aTI2emFlYnV0bG54ZzFrdiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/lRaeiUyP4SKWNKSOF8/giphy.gif";
+
+    // Íconos de opciones (usando las URLs que diste)
+    const URL_ICON_FOOD =
+      "https://img.freepik.com/foto-gratis/primer-plano-accesorios-mascotas_53876-152628.jpg";
+    const URL_ICON_BED =
+      "https://d22fxaf9t8d39k.cloudfront.net/f2a2584d0b11e041bf2fb03dd1d0e161fff16a8df03eeb3ca052e6ee6659d73f259073.jpg";
+    const URL_ICON_CHILD =
+      "https://img.freepik.com/vector-gratis/diseno-nina-feliz_23-2150901077.jpg";
+    const URL_ICON_TRASH =
+      "https://img.freepik.com/vector-gratis/etiqueta-engomada-historieta-basura-bote-basura_1284-61896.jpg";
+    const URL_ICON_JUNK =
+      "https://img.freepik.com/vector-gratis/coleccion-barras-barras-trozos-chocolate_1284-757.jpg";
+
+    /***********************
+     * SETUP CANVAS
+     ***********************/
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const WIDTH = canvas.width;
+    const HEIGHT = canvas.height;
+
+    const THEME = {
+      textColor: "#FFFFFF",
+      primaryColor: "#a3e569",
+      fontFamily: "'Montserrat', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      baseFontSize: 18
+    };
+
+    const images = {};
+
+    function loadImage(url) {
+      return new Promise(resolve => {
+        if (!url) return resolve(null);
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      }).then(img => {
+        images[url] = img;
+      });
+    }
+
+    async function preloadImages() {
+      const urls = [
+        URL_BACKGROUND, URL_CAT,
+        URL_ANIM_FOOD, URL_ANIM_HOUSE, URL_ANIM_AFFECTION,
+        URL_ICON_FOOD, URL_ICON_BED, URL_ICON_CHILD, URL_ICON_TRASH, URL_ICON_JUNK
+      ];
+      await Promise.all(urls.map(loadImage));
+    }
+
+    /***********************
+     * ITEMS (OPCIONES)
+     ***********************/
+    const items = [
+      {
+        id: "good_food",
+        label: "Comida adecuada",
+        type: "good",
+        iconUrl: URL_ICON_FOOD,
+        rect: { x: 520, y: 60, w: 320, h: 80 },
+        isCorrectSelected: false,
+        shake: false,
+        shakeEndTime: 0
+      },
+      {
+        id: "house",
+        label: "Casa",
+        type: "good",
+        iconUrl: URL_ICON_BED,
+        rect: { x: 520, y: 155, w: 320, h: 80 },
+        isCorrectSelected: false,
+        shake: false,
+        shakeEndTime: 0
+      },
+      {
+        id: "affection",
+        label: "Persona dando cariño",
+        type: "good",
+        iconUrl: URL_ICON_CHILD,
+        rect: { x: 520, y: 250, w: 320, h: 80 },
+        isCorrectSelected: false,
+        shake: false,
+        shakeEndTime: 0
+      },
+      {
+        id: "trash",
+        label: "Basura",
+        type: "bad",
+        iconUrl: URL_ICON_TRASH,
+        rect: { x: 520, y: 345, w: 320, h: 80 },
+        isCorrectSelected: false,
+        shake: false,
+        shakeEndTime: 0,
+        showX: false,
+        showXUntil: 0
+      },
+      {
+        id: "junk_food",
+        label: "Comida chatarra",
+        type: "bad",
+        iconUrl: URL_ICON_JUNK,
+        rect: { x: 520, y: 440, w: 320, h: 80 },
+        isCorrectSelected: false,
+        shake: false,
+        shakeEndTime: 0,
+        showX: false,
+        showXUntil: 0
+      }
+    ];
+
+    let selectedGoodCount = 0;
+    const totalGoodItems = items.filter(i => i.type === "good").length;
+
+    // Animación final
+    let currentAnimation = null; // "food" | "house" | "affection"
+    let animationStartTime = 0;
+    const ANIMATION_DURATION = 6000; // 6 segundos
+
+    const SHAKE_DURATION = 500;
+    const SHAKE_INTENSITY = 3;
+
+    /***********************
+     * DIBUJO
+     ***********************/
+    function drawBackground() {
+      const bg = images[URL_BACKGROUND];
+      if (bg) {
+        ctx.drawImage(bg, 0, 0, WIDTH, HEIGHT);
+      } else {
+        ctx.fillStyle = "#87CEFA";
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        ctx.fillStyle = "#9BE07C";
+        ctx.fillRect(0, HEIGHT * 0.6, WIDTH, HEIGHT * 0.4);
+      }
+    }
+
+    function drawCat() {
+      const img = images[URL_CAT];
+      if (img) {
+        const size = 170;
+        const aspect = img.width / img.height;
+        const w = size;
+        const h = size / aspect;
+        const x = 170 - w / 2;
+        const y = 300 - h / 2;
+        ctx.drawImage(img, x, y, w, h);
+      } else {
+        // fallback sencillo
+        ctx.fillStyle = "#F0A020";
+        ctx.beginPath();
+        ctx.arc(170, 300, 60, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function roundRectPath(x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.lineTo(x + w - rad, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+      ctx.lineTo(x + w, y + h - rad);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      ctx.lineTo(x + rad, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+      ctx.lineTo(x, y + rad);
+      ctx.quadraticCurveTo(x, y, x + rad, y);
+      ctx.closePath();
+    }
+
+    function drawItemBox(item, now) {
+      const { x, y, w, h } = item.rect;
+
+      let offsetX = 0;
+      if (item.shake && now < item.shakeEndTime) {
+        offsetX = (Math.random() * 2 - 1) * SHAKE_INTENSITY;
+      } else {
+        item.shake = false;
+      }
+
+      ctx.save();
+      ctx.translate(offsetX, 0);
+
+      // fondo según tipo
+      ctx.fillStyle = item.type === "good" ? "#C9F7C9" : "#FFD6D6";
+      ctx.strokeStyle = item.type === "good" ? "#1E8449" : "#C0392B";
+      ctx.lineWidth = 3;
+      roundRectPath(x, y, w, h, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      // icono
+      const icon = images[item.iconUrl];
+      if (icon) {
+        const iconSize = 60;
+        const aspect = icon.width / icon.height;
+        let iw = iconSize;
+        let ih = iconSize / aspect;
+        if (ih > iconSize) {
+          ih = iconSize;
+          iw = iconSize * aspect;
+        }
+        const ix = x + 12;
+        const iy = y + (h - ih) / 2;
+        ctx.drawImage(icon, ix, iy, iw, ih);
+      }
+
+      // texto
+      ctx.fillStyle = "#2C3E50";
+      ctx.font = "bold 16px " + THEME.fontFamily;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(item.label, x + 90, y + h / 2);
+
+      // check verde
+      if (item.type === "good" && item.isCorrectSelected) {
+        ctx.fillStyle = "#16A34A";
+        ctx.beginPath();
+        ctx.arc(x + w - 25, y + h / 2, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x + w - 31, y + h / 2);
+        ctx.lineTo(x + w - 27, y + h / 2 + 6);
+        ctx.lineTo(x + w - 19, y + h / 2 - 4);
+        ctx.stroke();
+      }
+
+      // X roja
+      if (item.type === "bad" && item.showX && now < item.showXUntil) {
+        ctx.strokeStyle = "#C0392B";
+        ctx.lineWidth = 4;
+        const cx = x + w - 20;
+        const cy = y + 20;
+        ctx.beginPath();
+        ctx.moveTo(cx - 7, cy - 7);
+        ctx.lineTo(cx + 7, cy + 7);
+        ctx.moveTo(cx + 7, cy - 7);
+        ctx.lineTo(cx - 7, cy + 7);
+        ctx.stroke();
+      } else if (item.type === "bad") {
+        item.showX = false;
+      }
+
+      ctx.restore();
+    }
+
+    function drawAnimation(now) {
+      if (!currentAnimation) return;
+
+      const elapsed = now - animationStartTime;
+      const progress = Math.min(elapsed / ANIMATION_DURATION, 1);
+
+      const fadeStart = 0.83; // último segundo
+      let opacity = 1;
+      if (progress > fadeStart) {
+        opacity = 1 - ((progress - fadeStart) / (1 - fadeStart));
+      }
+
+      const scale = 0.7 + 0.3 * Math.min(progress * 2, 1);
+      const centerX = WIDTH / 2;
+      const centerY = HEIGHT / 2;
+
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.translate(centerX, centerY);
+      ctx.scale(scale, scale);
+
+      // recuadro blanco para la escena
+      roundRectPath(-250, -200, 500, 400, 30);
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      ctx.fill();
+
+      let img = null;
+      if (currentAnimation === "food") img = images[URL_ANIM_FOOD];
+      if (currentAnimation === "house") img = images[URL_ANIM_HOUSE];
+      if (currentAnimation === "affection") img = images[URL_ANIM_AFFECTION];
+
+      if (img) {
+        const maxW = 420;
+        const maxH = 320;
+        const aspect = img.width / img.height;
+        let w = maxW;
+        let h = maxW / aspect;
+        if (h > maxH) {
+          h = maxH;
+          w = maxH * aspect;
+        }
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      } else {
+        ctx.fillStyle = "#2C3E50";
+        ctx.font = "bold 20px " + THEME.fontFamily;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        let text = "";
+        if (currentAnimation === "food") text = "Canela tiene comida adecuada 🍽️";
+        if (currentAnimation === "house") text = "Canela descansa en su hogar 🏠";
+        if (currentAnimation === "affection") text = "Canela recibe cariño 💕";
+        ctx.fillText(text, 0, 0);
+      }
+
+      ctx.restore();
+
+      if (progress >= 1) {
+        currentAnimation = null;
+      }
+    }
+
+    function drawSuccessMessage() {
+      if (selectedGoodCount < totalGoodItems) return;
+      const msg = "¡Muy bien! Cuidaste a Canela 🐱";
+
+      ctx.save();
+      ctx.font = "bold 24px " + THEME.fontFamily;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const textWidth = ctx.measureText(msg).width;
+      const paddingX = 24;
+      const paddingY = 10;
+      const boxW = textWidth + paddingX * 2;
+      const boxH = 40;
+      const boxX = WIDTH / 2 - boxW / 2;
+      const boxY = 15;
+
+      roundRectPath(boxX, boxY, boxW, boxH, 18);
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      ctx.fill();
+
+      ctx.fillStyle = "#16A34A";
+      ctx.fillText(msg, WIDTH / 2, boxY + boxH / 2);
+
+      ctx.restore();
+    }
+
+    function drawScene() {
+      const now = performance.now();
+      drawBackground();
+      drawCat();
+      items.forEach(item => drawItemBox(item, now));
+      drawAnimation(now);
+      drawSuccessMessage();
+    }
+
+    function loop() {
+      drawScene();
+      requestAnimationFrame(loop);
+    }
+
+    /***********************
+     * INTERACCIÓN
+     ***********************/
+    canvas.addEventListener("click", (evt) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = WIDTH / rect.width;
+      const scaleY = HEIGHT / rect.height;
+      const x = (evt.clientX - rect.left) * scaleX;
+      const y = (evt.clientY - rect.top) * scaleY;
+      handleClick(x, y);
+    });
+
+    function handleClick(x, y) {
+      const now = performance.now();
+      for (const item of items) {
+        const r = item.rect;
+        if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+          if (item.type === "good") {
+            if (!item.isCorrectSelected) {
+              item.isCorrectSelected = true;
+              selectedGoodCount = items.filter(i => i.type === "good" && i.isCorrectSelected).length;
+              startAnimationFor(item.id);
+            }
+          } else {
+            item.shake = true;
+            item.shakeEndTime = now + SHAKE_DURATION;
+            item.showX = true;
+            item.showXUntil = now + 800;
+          }
+          break;
+        }
+      }
+    }
+
+    function startAnimationFor(id) {
+      if (id === "good_food") currentAnimation = "food";
+      if (id === "house") currentAnimation = "house";
+      if (id === "affection") currentAnimation = "affection";
+      animationStartTime = performance.now();
+    }
+
+    /***********************
+     * INICIO
+     ***********************/
+    (async function start() {
+      await preloadImages();
+      loop();
+    })();
+  </script>
+</body>
+</html>
